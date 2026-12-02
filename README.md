@@ -72,6 +72,7 @@ gocryptfs is also available as a package in most distributions. Examples:
 
 * Debian, Ubuntu: `apt install gocryptfs`
 * Arch: `pacman -S gocryptfs`
+* openSUSE: `zypper install gocryptfs`
 * MacPorts: `port install gocryptfs`
 
 See the [Quickstart](https://nuetzlich.net/gocryptfs/quickstart/) page for more info.
@@ -99,6 +100,7 @@ Install Go 1.13 or higher:
 
 * Debian/Ubuntu: `apt install golang`
 * Fedora: `dnf install golang`
+* openSUSE: `zypper install go`
 
 Then, download the source code and compile:
 
@@ -113,6 +115,7 @@ old CPUs lacking AES-NI), you have to install a few dependencies:
 
 * Debian/Ubuntu: `apt install libssl-dev gcc pkg-config`
 * Fedora: `dnf install openssl-devel gcc pkg-config`
+* openSUSE: `zypper install libopenssl-devel gcc pkg-config`
 
 Then, run:
 
