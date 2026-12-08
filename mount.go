@@ -19,6 +19,7 @@ import (
 	"golang.org/x/crypto/chacha20poly1305"
 
 	"github.com/hanwen/go-fuse/v3/fs"
+	"github.com/hanwen/go-fuse/v3/fskit"
 	"github.com/hanwen/go-fuse/v3/fuse"
 
 	"github.com/rfjakob/gocryptfs/v2/internal/configfile"
@@ -174,7 +175,7 @@ func doMount(args *argContainer) {
 // filesystem idleness and unmounts if we've been idle for long enough.
 const checksDuringTimeoutPeriod = 4
 
-func idleMonitor(idleTimeout time.Duration, fs *fusefrontend.RootNode, srv *fuse.Server, mountpoint string) {
+func idleMonitor(idleTimeout time.Duration, fs *fusefrontend.RootNode, srv mountServer, mountpoint string) {
 	// sleepNs is the sleep time between checks, in nanoseconds.
 	sleepNs := contentenc.MinUint64(
 		uint64(idleTimeout/checksDuringTimeoutPeriod),
@@ -367,7 +368,7 @@ type RootInoer interface {
 // initGoFuse calls into go-fuse to mount `rootNode` on `args.mountpoint`.
 // The mountpoint is ready to use when the functions returns.
 // On error, it calls os.Exit and does not return.
-func initGoFuse(rootNode fs.InodeEmbedder, args *argContainer) *fuse.Server {
+func initGoFuse(rootNode fs.InodeEmbedder, args *argContainer) mountServer {
 	var fuseOpts *fs.Options
 	sec := time.Second
 	if args.sharedstorage {
@@ -513,10 +514,17 @@ func initGoFuse(rootNode fs.InodeEmbedder, args *argContainer) *fuse.Server {
 		}
 	}
 
-	srv, err := fs.Mount(args.mountpoint, rootNode, fuseOpts)
+	var srv mountServer
+	mountFunc := "fs.Mount"
+	if args.fskit {
+		mountFunc = "fskit.Mount"
+		srv, err = fskit.Mount(args.mountpoint, rootNode, fuseOpts)
+	} else {
+		srv, err = fs.Mount(args.mountpoint, rootNode, fuseOpts)
+	}
 	if err != nil {
-		tlog.Fatal.Printf("fs.Mount failed: %s", strings.TrimSpace(err.Error()))
-		if runtime.GOOS == "darwin" {
+		tlog.Fatal.Printf("%s failed: %s", mountFunc, strings.TrimSpace(err.Error()))
+		if runtime.GOOS == "darwin" && !args.fskit {
 			tlog.Info.Printf("Maybe you should run: /Library/Filesystems/osxfuse.fs/Contents/Resources/load_osxfuse")
 		}
 		os.Exit(exitcodes.FuseNewServer)
@@ -550,7 +558,7 @@ func haveFusermount2() bool {
 	return strings.HasPrefix(v, "fusermount version")
 }
 
-func handleSigint(srv *fuse.Server, mountpoint string) {
+func handleSigint(srv mountServer, mountpoint string) {
 	ch := make(chan os.Signal, 1)
 	signal.Notify(ch, os.Interrupt)
 	signal.Notify(ch, syscall.SIGTERM)
@@ -563,7 +571,7 @@ func handleSigint(srv *fuse.Server, mountpoint string) {
 
 // unmount() calls srv.Unmount(), and if that fails, calls "fusermount -u -z"
 // (lazy unmount).
-func unmount(srv *fuse.Server, mountpoint string) {
+func unmount(srv mountServer, mountpoint string) {
 	err := srv.Unmount()
 	if err != nil {
 		tlog.Warn.Printf("unmount: srv.Unmount returned %v", err)
@@ -589,4 +597,9 @@ func isReadOnlyFilesystem(path string) (bool, error) {
 	}
 
 	return (stat.Flags & ST_RDONLY) != 0, nil
+}
+
+type mountServer interface {
+	Wait()
+	Unmount() error
 }

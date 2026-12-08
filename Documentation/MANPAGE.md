@@ -292,6 +292,15 @@ Obsolete and ignored on gocryptfs v2.2 and later.
 See https://github.com/rfjakob/gocryptfs/commit/d023cd6c95fcbc6b5056ba1f425d2ac3df4abc5a
 for what it was and why it was dropped.
 
+#### -fskit
+On macOS, use the macFUSE FSKit backend to mount without a kernel extension.
+This requires macOS 15.4 or later and macFUSE 5.3.3 or later. Open the macFUSE
+app once and enable its FSKit extension in System Settings under General,
+Login Items & Extensions, File System Extensions.
+
+The macFUSE kernel extension is the default backend. Use `-ko local` with
+`-fskit` to request a local volume.
+
 #### -fsname string
 Override the filesystem name (first column in df -T). Can also be
 passed as "-o fsname=" and is equivalent to libfuse's option of the

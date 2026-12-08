@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"runtime"
 	"testing"
 
 	"github.com/rfjakob/gocryptfs/v2/internal/stupidgcm"
@@ -167,6 +168,15 @@ func TestParseCliOpts(t *testing.T) {
 			o: o,
 		},
 	}...)
+
+	if runtime.GOOS == "darwin" {
+		o = defaultArgs
+		o.fskit = true
+		testcases = append(testcases,
+			testcaseContainer{i: []string{"gocryptfs", "-fskit"}, o: o},
+			testcaseContainer{i: []string{"gocryptfs", "-o", "fskit"}, o: o},
+		)
+	}
 
 	o = defaultArgs
 	o.exclude = []string{"foo", "bar", "baz,boe"}

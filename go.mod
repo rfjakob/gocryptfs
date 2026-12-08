@@ -15,3 +15,5 @@ require (
 	golang.org/x/term v0.47.0
 	golang.org/x/text v0.43.0
 )
+
+require github.com/ebitengine/purego v0.10.0 // indirect
