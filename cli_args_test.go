@@ -169,6 +169,25 @@ func TestParseCliOpts(t *testing.T) {
 		},
 	}...)
 
+	// "-notifypid" implies "-fg", even after "-fg=false".
+	// https://github.com/rfjakob/gocryptfs/issues/1061
+	o = defaultArgs
+	o.fg = true
+	o.notifypid = 1234
+	testcases = append(testcases, []testcaseContainer{
+		{
+			i: []string{"gocryptfs", "-notifypid=1234"},
+			o: o,
+		}, {
+			// What forkChild() passes to the child if the user passed "-fg=false"
+			i: []string{"gocryptfs", "-fg", "-notifypid=1234", "-fg=false"},
+			o: o,
+		}, {
+			i: []string{"gocryptfs", "-fg", "-notifypid=1234", "-f=false"},
+			o: o,
+		},
+	}...)
+
 	if runtime.GOOS == "darwin" {
 		o = defaultArgs
 		o.fskit = true

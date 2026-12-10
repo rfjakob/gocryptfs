@@ -269,6 +269,9 @@ func parseCliOpts(osArgs []string) (args argContainer) {
 	if isFlagPassed(flagSet, scryptn) {
 		args._explicitScryptn = true
 	}
+	if isFlagPassed(flagSet, "notifypid") {
+		args.fg = true
+	}
 	// "-openssl" needs some post-processing
 	if opensslAuto == "auto" {
 		if args.xchacha {
