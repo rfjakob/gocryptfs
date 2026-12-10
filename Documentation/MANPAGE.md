@@ -385,7 +385,7 @@ continue be printed to stdout and stderr.
 
 #### -notifypid int
 Send USR1 to the specified process after successful mount. This is
-used internally for daemonization.
+used internally for daemonization. Implies `-fg`.
 
 #### -one-file-system
 Don't cross filesystem boundaries (like rsync's `--one-file-system`).
