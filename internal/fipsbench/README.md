@@ -78,8 +78,10 @@ faster on CPUs without SHA-NI.
 
 ## Running
 
+Results are in [RESULTS.md](RESULTS.md).
+
 Run `./run.bash` (environment variables: `OUT`, `COUNT`, `BENCHTIME`,
-`MODULES`). With the defaults it takes about 25 minutes. For a rough picture in
+`MODULES`). With the defaults it takes about 20 minutes. For a rough picture in
 about a minute, use `COUNT=1 BENCHTIME=0.2s`.
 
 ## Implementation notes

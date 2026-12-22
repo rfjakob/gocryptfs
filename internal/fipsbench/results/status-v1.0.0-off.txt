@@ -1,0 +1,9 @@
+    candidates_test.go:64: fips140: enabled=false enforced=false version="v1.0.0"
+    candidates_test.go:67: A-GoGCM              err=<nil>
+    candidates_test.go:67: A-OpenSSLGCM         err=<nil>
+    candidates_test.go:67: B-CTR-HMAC-SHA256    err=<nil>
+    candidates_test.go:67: C-CTR-HMAC-SHA512    err=<nil>
+    candidates_test.go:67: D1-PerBlockGCM       err=<nil>
+    candidates_test.go:67: D2-PerBlockGCM-LRU   err=<nil>
+--- PASS: TestFIPSStatus (0.00s)
+PASS
