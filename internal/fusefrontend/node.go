@@ -496,6 +496,14 @@ func (n *Node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 		// again.
 		tlog.Debug.Printf("Rename: Handling ENOTEMPTY")
 		if n2.Rmdir(ctx, newName) == 0 {
+			if nametransform.IsLongContent(cName2) {
+				// Rmdir has also deleted the .name file. Create it again.
+				nameFileAlreadyThere = false
+				err = rn.nameTransform.WriteLongNameAt(dirfd2, cName2, newName)
+				if err != nil {
+					return fs.ToErrno(err)
+				}
+			}
 			err = syscallcompat.Renameat2(dirfd, cName, dirfd2, cName2, uint(flags))
 		}
 	}
