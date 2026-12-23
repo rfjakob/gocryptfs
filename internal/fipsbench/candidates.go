@@ -18,6 +18,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"hash"
+	"log"
 
 	"github.com/rfjakob/gocryptfs/v2/internal/stupidgcm"
 )
@@ -63,7 +64,7 @@ func sliceForAppend(in []byte, n int) (head, tail []byte) {
 
 func putAD(ad []byte, blockNo uint64, fileID []byte) []byte {
 	if len(fileID) != FileIDLen {
-		panic("fipsbench: wrong fileID length")
+		log.Panic("fipsbench: wrong fileID length")
 	}
 	binary.BigEndian.PutUint64(ad[:8], blockNo)
 	copy(ad[8:], fileID)
@@ -72,7 +73,7 @@ func putAD(ad []byte, blockNo uint64, fileID []byte) []byte {
 
 func randRead(b []byte) {
 	if _, err := rand.Read(b); err != nil {
-		panic(err)
+		log.Panic(err)
 	}
 }
 
@@ -298,18 +299,18 @@ func (p *PerBlockGCM) derive(blockNo uint64, fileID []byte) (cipher.AEAD, error)
 
 func (p *PerBlockGCM) Encrypt(dst, plain []byte, blockNo uint64, fileID []byte) []byte {
 	if len(fileID) != FileIDLen {
-		panic("fipsbench: wrong fileID length")
+		log.Panic("fipsbench: wrong fileID length")
 	}
 	aead, err := p.derive(blockNo, fileID)
 	if err != nil {
-		panic(err)
+		log.Panic(err)
 	}
 	return aead.Seal(dst, nil, plain, nil)
 }
 
 func (p *PerBlockGCM) Decrypt(dst, ciphertext []byte, blockNo uint64, fileID []byte) ([]byte, error) {
 	if len(fileID) != FileIDLen {
-		panic("fipsbench: wrong fileID length")
+		log.Panic("fipsbench: wrong fileID length")
 	}
 	aead, err := p.derive(blockNo, fileID)
 	if err != nil {

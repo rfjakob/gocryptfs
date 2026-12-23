@@ -1,6 +1,7 @@
 package fipsbench
 
 import (
+	"log"
 	"runtime"
 	"testing"
 )
@@ -145,7 +146,7 @@ func benchDecrypt(b *testing.B, def candidateDef, pat pattern) {
 			n := pat.blockNo(i) % decBlocks
 			w.dst, err = w.c.Decrypt(w.dst[:0], w.cts[n], n, w.fid)
 			if err != nil {
-				panic(err)
+				log.Panic(err)
 			}
 			i++
 		}
