@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"syscall"
 	"testing"
 
@@ -92,5 +93,41 @@ func Test555Dir(t *testing.T) {
 	have := st.Mode & 0777
 	if have != 0555 {
 		t.Errorf("wrong mode. want 0555 have %04o", have)
+	}
+}
+
+// mkdir used to drop the inherited setgid bit when creating a read-only
+// directory.
+// https://github.com/rfjakob/gocryptfs/issues/1063
+func TestMkdirSetgid(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("setgid inheritance is only checked on Linux")
+	}
+	parent := test_helpers.DefaultPlainDir + "/" + t.Name()
+	err := os.Mkdir(parent, 0755)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = syscall.Chmod(parent, 02755)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir1 := parent + "/dir1"
+	err = os.Mkdir(dir1, 0500)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Avoid permission errors when cleaning up the directory later
+	defer syscall.Chmod(dir1, 0700)
+
+	var st syscall.Stat_t
+	err = syscall.Stat(dir1, &st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	have := st.Mode & 07777
+	if have != 02500 {
+		t.Errorf("wrong mode. want 02500 have %05o", have)
 	}
 }

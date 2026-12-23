@@ -139,6 +139,11 @@ func (n *Node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 	// Fix permissions
 	if origMode != mode {
 		// Preserve SGID bit if it was set due to inheritance.
+		err = syscall.Fstat(fd, &st)
+		if err != nil {
+			tlog.Warn.Printf("Mkdir %q: Fstat failed: %v", cName, err)
+			return nil, fs.ToErrno(err)
+		}
 		origMode = uint32(st.Mode&^0777) | origMode
 		err = syscall.Fchmod(fd, origMode)
 		if err != nil {
