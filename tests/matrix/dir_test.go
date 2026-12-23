@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -30,6 +31,35 @@ func TestDirOverwrite(t *testing.T) {
 	err = syscall.Rename(dir1, dir2)
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Overwrite an empty directory that has a long name with another directory.
+// The .name file of the target used to get lost, hiding the directory.
+// https://github.com/rfjakob/gocryptfs/issues/1069
+func TestDirOverwriteLongName(t *testing.T) {
+	parent := test_helpers.DefaultPlainDir + "/" + t.Name()
+	src := parent + "/src"
+	dst := parent + "/" + strings.Repeat("z", 255)
+	for _, dir := range []string{parent, src, dst} {
+		err := os.Mkdir(dir, 0777)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	err := os.WriteFile(src+"/file", nil, 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = syscall.Rename(src, dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !test_helpers.VerifyExistence(t, dst) {
+		t.Error("dst is not in directory listing")
+	}
+	if !test_helpers.VerifyExistence(t, dst+"/file") {
+		t.Error("dst/file is not in directory listing")
 	}
 }
 
