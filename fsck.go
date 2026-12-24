@@ -77,6 +77,8 @@ func (ck *fsckObj) dir(inode *fs.Inode, relPath string) {
 	}
 	// Sort alphabetically to make fsck runs deterministic
 	sort.Strings(entries)
+	// Name of the child that is still attached to inode, see below.
+	var prev string
 	for _, entry := range entries {
 		if ck.abort {
 			return
@@ -92,6 +94,17 @@ func (ck *fsckObj) dir(inode *fs.Inode, relPath string) {
 		// Node operations find the backing file via the path from the root,
 		// so the child must be part of the tree.
 		inode.AddChild(entry, child, true)
+		// Drop the previous child (and its subtree) again so memory usage does
+		// not grow with the size of the filesystem. Only do it now that the
+		// new child is attached: when RmChild() removes the last child of a
+		// node the kernel does not know about, go-fuse also removes that node
+		// from its parent. This directory would then have no path to the
+		// root, and Lookup() in it fails with ENOENT as soon as it is no
+		// longer in the dirCache.
+		if prev != "" {
+			inode.RmChild(prev)
+		}
+		prev = entry
 		filetype := out.Attr.Mode & syscall.S_IFMT
 		switch filetype {
 		case syscall.S_IFDIR:
@@ -105,10 +118,9 @@ func (ck *fsckObj) dir(inode *fs.Inode, relPath string) {
 		default:
 			fmt.Printf("fsck: unhandled file type %x\n", filetype)
 		}
-		// Drop the child (and its subtree) again so memory usage does not grow
-		// with the size of the filesystem.
-		inode.RmChild(entry)
 	}
+	// The last child stays attached. The caller drops this directory,
+	// together with it, once it has attached the next entry.
 }
 
 // readdir returns the names of all entries in the directory, without "." and "..".

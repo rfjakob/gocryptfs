@@ -161,3 +161,48 @@ func TestTerabyteFile(t *testing.T) {
 	cmd.Wait()
 	timer.Stop()
 }
+
+// TestDirTree runs fsck on a clean filesystem where a directory has entries
+// after a subdirectory that contains more directories than the directory
+// cache holds (20). fsck must still find all of them.
+func TestDirTree(t *testing.T) {
+	cDir := test_helpers.InitFS(t)
+	pDir := cDir + ".mnt"
+	test_helpers.MountOrFatal(t, cDir, pDir, "-extpass", "echo test")
+	err := func() error {
+		for _, d := range []string{"dir", "dir/b"} {
+			if err := os.Mkdir(pDir+"/"+d, 0700); err != nil {
+				return err
+			}
+		}
+		files := []string{"dir/a", "dir/c"}
+		for i := 0; i < 30; i++ {
+			// Each subdirectory needs an entry, so that looking it up puts
+			// the subdirectory into the dirCache.
+			d := fmt.Sprintf("dir/b/%02d", i)
+			if err := os.Mkdir(pDir+"/"+d, 0700); err != nil {
+				return err
+			}
+			files = append(files, d+"/file")
+		}
+		for _, f := range files {
+			if err := os.WriteFile(pDir+"/"+f, []byte(f), 0600); err != nil {
+				return err
+			}
+		}
+		return nil
+	}()
+	test_helpers.UnmountPanic(pDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.Command(test_helpers.GocryptfsBinary, "-fsck", "-extpass", "echo test", cDir)
+	outBin, err := cmd.CombinedOutput()
+	out := string(outBin)
+	code := test_helpers.ExtractCmdExitCode(err)
+	if code != 0 {
+		t.Log(out)
+		t.Errorf("fsck returned code %d but fs should be clean", code)
+	}
+}
