@@ -96,10 +96,7 @@ rm -rf "$COVERAGE"
 mkdir -p "$COVERAGE/data"
 # Separate instrumented binary so that ./gocryptfs, which "make install" and
 # build.bash install, stays a normal build.
-# Only instrument our packages that go into the gocryptfs binary, so the
-# reported percentage is relative to that code.
-COVERPKG=$(go list -deps -f '{{if .Module}}{{if .Module.Main}}{{.ImportPath}}{{end}}{{end}}' . | paste -sd,)
-go build -cover -coverpkg="$COVERPKG" -o "$COVERAGE/gocryptfs" .
+go build -cover -o "$COVERAGE/gocryptfs" .
 export GOCRYPTFS_TEST_BINARY=$COVERAGE/gocryptfs
 export GOCRYPTFS_COVERAGE_DATA=$COVERAGE/data
 
@@ -107,7 +104,7 @@ export GOCRYPTFS_COVERAGE_DATA=$COVERAGE/data
 	# We don't want all the subprocesses holding the lock file open
 	exec 200>&-
 	# shellcheck disable=SC2086
-	go test -count 1 -cover -coverpkg="$COVERPKG" $EXTRA_ARGS ./... "$@" -args -test.gocoverdir="$GOCRYPTFS_COVERAGE_DATA"
+	go test -count 1 -cover $EXTRA_ARGS ./... "$@" -args -test.gocoverdir="$GOCRYPTFS_COVERAGE_DATA"
 	#       ^^^^^^^^
 	#   Disable result caching
 )
