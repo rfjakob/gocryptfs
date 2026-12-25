@@ -157,6 +157,21 @@ func (f *File) Readdirent(ctx context.Context) (entry *fuse.DirEntry, errno sysc
 				reportMitigatedCorruption(ctx, cName)
 				continue
 			}
+			// Corruption: short name in gocryptfs.longname.[hash].name?
+			if max := f.rootNode.nameTransform.GetLongNameMax(); len(cNameLong) <= max {
+				tlog.Warn.Printf("Readdirent: corrupt entry %q: .name content is too short for a long name: len=%d, LongNameMax=%d",
+					cName, len(cNameLong), max)
+				reportMitigatedCorruption(ctx, cName)
+				continue
+			}
+			// Corruption: hash of gocryptfs.longname.[hash].name content does not match hash in
+			// filename?
+			if hash := f.rootNode.nameTransform.HashLongName(cNameLong); hash != cName {
+				tlog.Warn.Printf("Readdirent: corrupt entry %q: .name content hashes to %q",
+					cName, hash)
+				reportMitigatedCorruption(ctx, cName)
+				continue
+			}
 			cName = cNameLong
 		} else if isLong == nametransform.LongNameFilename {
 			// ignore "gocryptfs.longname.*.name"
