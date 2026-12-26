@@ -25,8 +25,9 @@ const (
 // NameTransform is used to transform filenames.
 type NameTransform struct {
 	emeCipher *eme.EMECipher
-	// Names longer than `longNameMax` are hashed. Set to MaxInt when
-	// longnames are disabled.
+	// Encrypted (base64-encoded) names longer than this are
+	// hashed. 255 unless `-longnamemax` sets something else.
+	// Set to MaxInt when longnames are disabled.
 	longNameMax int
 	// B64 = either base64.URLEncoding or base64.RawURLEncoding, depending
 	// on the Raw64 feature flag
@@ -197,8 +198,9 @@ func (n *NameTransform) B64DecodeString(s string) ([]byte, error) {
 	return n.B64.DecodeString(s)
 }
 
-// GetLongNameMax will return curent `longNameMax`. File name longer than
-// this should be hashed.
+// GetLongNameMax returns the current `longNameMax`. Encrypted (base64-encoded)
+// names longer than this are hashed. 255 unless the `-longnamemax` flag set
+// something else.
 func (n *NameTransform) GetLongNameMax() int {
 	return n.longNameMax
 }
