@@ -203,9 +203,14 @@ func TestTooLongSymlink(t *testing.T) {
 	}
 	// save later tests the trouble of dealing with ENAMETOOLONG errors
 	defer func() {
-		os.Remove(fn)
-		// immediately create a new symlink so the inode number is not
-		// reused for something else
+		// Move the symlink out of the way instead of deleting it. ext4
+		// reuses inode numbers immediately, and dirB may still report the
+		// old inode number for "TooLongSymlink" for a while. If a later
+		// test gets that number for a new directory, findIno() will
+		// find "TooLongSymlink" instead.
+		if err := syscall.Rename(fn, test_helpers.TmpDir+"/"+t.Name()); err != nil {
+			t.Error(err)
+		}
 		os.Symlink("/tmp", fn)
 	}()
 	t.Logf("Created symlink of length %d", l)
