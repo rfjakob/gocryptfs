@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/moby/sys/mountinfo"
 )
 
 // gocryptfs may hold up to maxCacheFds open for caching
@@ -170,6 +172,17 @@ func UnmountErr(dir string) (err error) {
 	// "Device or resource busy", causing spurious test failures.
 	// Retry a few times to hide that problem.
 	for i := 1; i <= max; i++ {
+		if mounted, err := mountinfo.Mounted(dir); err == nil {
+			if !mounted {
+				// This can happen with "-i" (automatic umount on idle)
+				fmt.Printf("UnmountErr: mountpoint %q has vanished\n", dir)
+				return nil
+			}
+		} else {
+			// "Transport endpoint not connected"?
+			return err
+		}
+
 		if pid > 0 {
 			for j := 1; j <= max; j++ {
 				// File close on FUSE is asynchronous, closing a socket
