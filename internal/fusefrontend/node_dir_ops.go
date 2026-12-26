@@ -82,7 +82,6 @@ func (n *Node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 		context = toFuseCtx(ctx)
 	}
 
-	var st syscall.Stat_t
 	if rn.args.PlaintextNames {
 		err := syscallcompat.MkdiratUser(dirfd, cName, mode, context)
 		if err != nil {
@@ -93,7 +92,7 @@ func (n *Node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 		if err != nil {
 			return nil, fs.ToErrno(err)
 		}
-		st = syscallcompat.Unix2syscall(ust)
+		st := syscallcompat.Unix2syscall(ust)
 
 		// Create child node & return
 		ch := n.newChild(ctx, &st, out)
@@ -127,7 +126,6 @@ func (n *Node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 		}
 	}
 
-	// Fill `st`
 	fd, err := syscallcompat.Openat(dirfd, cName,
 		syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW, 0)
 	if err != nil {
@@ -139,6 +137,7 @@ func (n *Node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 	// Fix permissions
 	if origMode != mode {
 		// Preserve SGID bit if it was set due to inheritance.
+		var st syscall.Stat_t
 		err = syscall.Fstat(fd, &st)
 		if err != nil {
 			tlog.Warn.Printf("Mkdir %q: Fstat failed: %v", cName, err)
@@ -151,6 +150,7 @@ func (n *Node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 		}
 	}
 
+	var st syscall.Stat_t
 	err = syscall.Fstat(fd, &st)
 	if err != nil {
 		tlog.Warn.Printf("Mkdir %q: Fstat failed: %v", cName, err)
