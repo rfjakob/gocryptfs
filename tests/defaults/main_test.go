@@ -429,7 +429,8 @@ func TestFsync(t *testing.T) {
 }
 
 // force_owner was broken by the v2.0 rewrite:
-// The owner was only forced for GETATTR, but not for CREATE, LOOKUP, MKNOD.
+// The owner was only forced for GETATTR, but not for CREATE, LOOKUP, MKNOD,
+// MKDIR, SYMLINK, LINK.
 //
 // https://github.com/rfjakob/gocryptfs/issues/609
 // https://github.com/rfjakob/gocryptfs/pull/610
@@ -492,6 +493,25 @@ func TestForceOwner(t *testing.T) {
 	}
 	if st.Uid != 1234 || st.Gid != 1234 {
 		t.Errorf("MKNOD returned uid or gid != 1234: %#v", st)
+	}
+
+	// Test MKDIR, SYMLINK and LINK
+	if err := syscall.Mkdir(pDir+"/MKDIR", 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Symlink("foo", pDir+"/SYMLINK"); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Link(foo, pDir+"/LINK"); err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range []string{"MKDIR", "SYMLINK", "LINK"} {
+		if err := syscall.Lstat(pDir+"/"+op, &st); err != nil {
+			t.Fatal(err)
+		}
+		if st.Uid != 1234 || st.Gid != 1234 {
+			t.Errorf("%s returned uid or gid != 1234: %#v", op, st)
+		}
 	}
 
 	// Remount to clear cache
