@@ -35,10 +35,14 @@ func (be *NameTransform) EncryptAndHashBadName(name string, iv []byte, dirfd int
 		return lastFoundName, nil
 	}
 	//BadName Mode: check if the name was transformed without change (badname suffix and undecryptable cipher name)
-	err = syscallcompat.Fstatat(dirfd, name[:len(name)-len(BadnameSuffix)], &st, unix.AT_SYMLINK_NOFOLLOW)
+	cNameUnchanged := name[:len(name)-len(BadnameSuffix)]
+	if len(cNameUnchanged) > be.longNameMax {
+		cNameUnchanged = be.HashLongName(cNameUnchanged)
+	}
+	err = syscallcompat.Fstatat(dirfd, cNameUnchanged, &st, unix.AT_SYMLINK_NOFOLLOW)
 	if err == nil {
 		filesFound++
-		lastFoundName = name[:len(name)-len(BadnameSuffix)]
+		lastFoundName = cNameUnchanged
 	}
 	// search for the longest badname pattern match
 	for charpos := len(name) - len(BadnameSuffix); charpos > 0; charpos-- {
@@ -48,10 +52,12 @@ func (be *NameTransform) EncryptAndHashBadName(name string, iv []byte, dirfd int
 			//expand suffix on error
 			continue
 		}
-		if len(cName) > be.longNameMax {
-			cNamePart = be.HashLongName(cName)
-		}
 		cNameBadReverse := cNamePart + name[charpos:len(name)-len(BadnameSuffix)]
+		// The whole reconstructed name is what gets hashed, so check its
+		// length, not the length of the encrypted part alone.
+		if len(cNameBadReverse) > be.longNameMax {
+			cNameBadReverse = be.HashLongName(cNameBadReverse)
+		}
 		err = syscallcompat.Fstatat(dirfd, cNameBadReverse, &st, unix.AT_SYMLINK_NOFOLLOW)
 		if err == nil {
 			filesFound++
