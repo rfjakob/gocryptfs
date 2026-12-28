@@ -41,10 +41,6 @@ func (n *Node) Lookup(ctx context.Context, name string, out *fuse.EntryOut) (ch 
 	out.Size = n.translateSize(dirfd, cName, out.Mode, out.Size)
 
 	rn := n.rootNode()
-	if rn.args.ForceOwner != nil {
-		out.Owner = *rn.args.ForceOwner
-	}
-
 	if rn.args.SharedStorage {
 		// If we already have a child node that matches what we found on disk*
 		// (as reflected in `ch`), return it here.
@@ -318,11 +314,6 @@ func (n *Node) Mknod(ctx context.Context, name string, mode, rdev uint32, out *f
 	}
 
 	inode = n.newChild(ctx, st, out)
-
-	if rn.args.ForceOwner != nil {
-		out.Owner = *rn.args.ForceOwner
-	}
-
 	return inode, 0
 }
 

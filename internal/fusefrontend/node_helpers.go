@@ -83,6 +83,9 @@ func (n *Node) newChild(ctx context.Context, st *syscall.Stat_t, out *fuse.Entry
 	// Get stable inode number based on underlying (device,ino) pair
 	rn.inoMap.TranslateStat(st)
 	out.Attr.FromStat(st)
+	if rn.args.ForceOwner != nil {
+		out.Owner = *rn.args.ForceOwner
+	}
 
 	var gen uint64 = 1
 	if rn.args.SharedStorage || rn.quirks&syscallcompat.QuirkDuplicateIno1 != 0 {
